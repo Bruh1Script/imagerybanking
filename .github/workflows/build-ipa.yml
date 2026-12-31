@@ -15,7 +15,6 @@ jobs:
       - name: Generate Xcode project
         run: |
           set -euo pipefail
-          test -f project.yml
           if ! command -v xcodegen >/dev/null 2>&1; then
             brew install xcodegen
           fi
@@ -31,30 +30,26 @@ jobs:
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=YES \
             CODE_SIGN_IDENTITY="" \
-            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
             build
 
       - name: Package IPA
         run: |
           set -euo pipefail
+          APP_PATH="build/Build/Products/Release-iphoneos/ImageryBanking.app"
+          test -d "$APP_PATH"
+          ls -la "$APP_PATH"
+          test -f "$APP_PATH/ImageryBanking"
+          file "$APP_PATH/ImageryBanking"
+
           rm -rf Payload ImageryBanking.ipa
           mkdir -p Payload
-
-          APP_PATH=$(find build -name "ImageryBanking.app" -type d | head -n 1)
-          echo "Found app: ${APP_PATH:-none}"
-          test -n "${APP_PATH:-}"
-          ls -la "$APP_PATH"
-
-          EXEC_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP_PATH/Info.plist" 2>/dev/null || echo "ImageryBanking")
-          echo "Executable: $EXEC_NAME"
-          test -f "$APP_PATH/$EXEC_NAME"
-          file "$APP_PATH/$EXEC_NAME"
-
           cp -R "$APP_PATH" Payload/
-          chmod +x "Payload/ImageryBanking.app/$EXEC_NAME"
+          chmod +x "Payload/ImageryBanking.app/ImageryBanking"
           zip -qry ImageryBanking.ipa Payload
           unzip -l ImageryBanking.ipa
 
