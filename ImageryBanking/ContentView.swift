@@ -2,12 +2,13 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var theme = ThemeManager()
+    @StateObject private var cardsStore = CardsStore()
     @State private var selectedTab = 0
 
     var body: some View {
         let isDark = theme.resolvedColorScheme == .dark
 
-        ZStack {
+        ZStack(alignment: .bottom) {
             LinearGradient(
                 colors: isDark
                     ? [Color(red: 0.05, green: 0.07, blue: 0.14), Color(red: 0.12, green: 0.17, blue: 0.30)]
@@ -17,28 +18,53 @@ struct ContentView: View {
             )
             .ignoresSafeArea()
 
-            VStack(spacing: 18) {
-                HStack(spacing: 12) {
-                    Image("MercuryLogo")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 44, height: 44)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .stroke(Color.white.opacity(0.45), lineWidth: 1)
-                        )
+            Group {
+                switch selectedTab {
+                case 1:
+                    CardsView(store: cardsStore, isDark: isDark)
+                case 2:
+                    activityTab(isDark: isDark)
+                default:
+                    homeTab(isDark: isDark)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Bank of Mercury")
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(isDark ? .white : .black)
-                        Text("WindUI Refractive Shell")
-                            .font(.caption)
-                            .foregroundStyle((isDark ? Color.white : Color.black).opacity(0.65))
+            bottomDock(isDark: isDark)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
+        }
+        .preferredColorScheme(theme.resolvedColorScheme)
+    }
+
+    private func homeTab(isDark: Bool) -> some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 12) {
+                        Image("MercuryLogo")
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 44, height: 44)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .stroke(Color.white.opacity(0.45), lineWidth: 1)
+                            )
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Bank of Mercury")
+                                .font(.title3.weight(.semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                                .foregroundStyle(isDark ? .white : .black)
+                            Text("WindUI Refractive Shell")
+                                .font(.caption)
+                                .foregroundStyle((isDark ? Color.white : Color.black).opacity(0.65))
+                        }
+
+                        Spacer()
                     }
-
-                    Spacer()
 
                     Picker("Theme", selection: $theme.mode) {
                         ForEach(MercuryThemeMode.allCases) { mode in
@@ -46,33 +72,9 @@ struct ContentView: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    .frame(width: 165)
                 }
                 .padding(16)
-                .background(
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(isDark ? 0.16 : 0.62),
-                                    Color.cyan.opacity(isDark ? 0.08 : 0.20)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                .stroke(
-                                    LinearGradient(
-                                        colors: [Color.white.opacity(0.75), Color.white.opacity(0.15)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    ),
-                                    lineWidth: 1
-                                )
-                        )
-                )
+                .background(glassPanel(isDark: isDark, radius: 22))
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Available Balance")
@@ -87,56 +89,120 @@ struct ContentView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
-                .background(
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(isDark ? 0.14 : 0.55),
-                                    Color.blue.opacity(isDark ? 0.12 : 0.18)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                .stroke(Color.white.opacity(0.45), lineWidth: 1)
-                        )
-                )
+                .background(glassPanel(isDark: isDark, radius: 24))
 
-                Spacer()
-
-                HStack {
-                    ForEach(["Home", "Cards", "Activity"], id: \.self) { label in
-                        let idx = ["Home", "Cards", "Activity"].firstIndex(of: label) ?? 0
-                        Button {
-                            selectedTab = idx
-                        } label: {
-                            Text(label)
-                                .font(.footnote.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(selectedTab == idx ? Color.white.opacity(0.32) : Color.clear)
-                                )
+                HStack(spacing: 12) {
+                    Button {
+                        selectedTab = 1
+                    } label: {
+                        VStack(spacing: 6) {
+                            Image(systemName: "creditcard.fill")
+                            Text("Cards (\(cardsStore.cards.count))")
+                                .font(.caption.weight(.semibold))
                         }
-                        .foregroundStyle(isDark ? .white : .black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(glassPanel(isDark: isDark, radius: 18))
                     }
+                    .foregroundStyle(isDark ? .white : .black)
+
+                    Button {
+                        selectedTab = 2
+                    } label: {
+                        VStack(spacing: 6) {
+                            Image(systemName: "clock.arrow.circlepath")
+                            Text("Activity")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(glassPanel(isDark: isDark, radius: 18))
+                    }
+                    .foregroundStyle(isDark ? .white : .black)
                 }
-                .padding(6)
-                .background(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(Color.white.opacity(isDark ? 0.12 : 0.45))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .stroke(Color.white.opacity(0.4), lineWidth: 1)
-                        )
-                )
             }
             .padding(18)
+            .padding(.bottom, 92)
         }
-        .preferredColorScheme(theme.resolvedColorScheme)
+    }
+
+    private func activityTab(isDark: Bool) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Activity")
+                    .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(isDark ? .white : .black)
+
+                ForEach(cardsStore.cards.flatMap(\.transactions)) { tx in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(tx.merchant)
+                                .font(.subheadline.weight(.semibold))
+                            Text(tx.dateLabel)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Text(tx.amount >= 0 ? String(format: "+$%.2f", tx.amount) : String(format: "-$%.2f", abs(tx.amount)))
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(tx.amount >= 0 ? Color.mint : (isDark ? .white : .black))
+                    }
+                    .padding(14)
+                    .background(glassPanel(isDark: isDark, radius: 18))
+                }
+            }
+            .padding(18)
+            .padding(.bottom, 92)
+        }
+    }
+
+    private func bottomDock(isDark: Bool) -> some View {
+        let items = [
+            ("Home", "house.fill", 0),
+            ("Cards", "creditcard.fill", 1),
+            ("Activity", "clock.arrow.circlepath", 2)
+        ]
+
+        return HStack(spacing: 6) {
+            ForEach(items, id: \.2) { title, icon, idx in
+                Button {
+                    selectedTab = idx
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: icon)
+                            .font(.system(size: 15, weight: .semibold))
+                        Text(title)
+                            .font(.caption2.weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(selectedTab == idx ? Color.white.opacity(isDark ? 0.22 : 0.55) : Color.clear)
+                    )
+                }
+                .foregroundStyle(isDark ? .white : .black)
+            }
+        }
+        .padding(6)
+        .background(glassPanel(isDark: isDark, radius: 20))
+    }
+
+    private func glassPanel(isDark: Bool, radius: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(isDark ? 0.16 : 0.62),
+                        Color.cyan.opacity(isDark ? 0.08 : 0.18)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .stroke(Color.white.opacity(0.45), lineWidth: 1)
+            )
     }
 }
