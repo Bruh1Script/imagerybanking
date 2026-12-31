@@ -1,4 +1,19 @@
 import Foundation
+import SwiftUI
+
+struct MockOrder: Identifiable, Hashable {
+    let id = UUID()
+    var merchantName: String
+    var orderDate: Date
+    var status: String
+    var itemName: String
+    var quantity: Int
+    var price: Double
+    var orderID: String
+    var email: String
+}
+
+import Foundation
 import Observation
 
 enum MockTransactionKind: String, Codable, CaseIterable, Identifiable {
@@ -55,12 +70,14 @@ final class DebugStore {
         var balance: Double
         var cards: [MockCard]
         var contacts: [MockContact]
-        var purchases: [MockPurchase]
+        var orders: [MockOrder] = []
+    var purchases: [MockPurchase]
     }
 
     var balance: Double { didSet { save() } }
     var cards: [MockCard] { didSet { save() } }
     var contacts: [MockContact] { didSet { save() } }
+    var orders: [MockOrder] = []
     var purchases: [MockPurchase] { didSet { save() } }
 
     init() {
@@ -141,5 +158,17 @@ final class DebugStore {
     private func save() {
         let snap = Snapshot(balance: balance, cards: cards, contacts: contacts, purchases: purchases)
         if let data = try? JSONEncoder().encode(snap) { defaults.set(data, forKey: storageKey) }
+    }
+}
+
+extension Color {
+    init(hex: String) {
+        let cleaned = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var int: UInt64 = 0
+        Scanner(string: cleaned).scanHexInt64(&int)
+        let r = Double((int >> 16) & 0xFF) / 255.0
+        let g = Double((int >> 8) & 0xFF) / 255.0
+        let b = Double(int & 0xFF) / 255.0
+        self.init(red: r, green: g, blue: b)
     }
 }
