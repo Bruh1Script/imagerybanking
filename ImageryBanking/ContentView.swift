@@ -314,7 +314,7 @@ private struct AppleCashDetailView: View {
 }
 
 private struct SendOrRequestSheet: View {
-    let contacts: [Contact]
+    let contacts: [MockContact]
     @Environment(\.dismiss) private var dismiss
     @State private var recipient = ""
 

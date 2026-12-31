@@ -1,8 +1,8 @@
 import Foundation
 import SwiftUI
 
-struct MockOrder: Identifiable, Hashable {
-    let id = UUID()
+struct MockOrder: Identifiable, Hashable, Codable {
+    var id = UUID()
     var merchantName: String
     var orderDate: Date
     var status: String
