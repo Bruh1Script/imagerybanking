@@ -23,7 +23,7 @@ struct ContentView: View {
                 case 1:
                     CardsView(store: cardsStore, isDark: isDark)
                 case 2:
-                    activityTab(isDark: isDark)
+                    SettingsView(theme: theme, cardsStore: cardsStore, isDark: isDark)
                 default:
                     homeTab(isDark: isDark)
                 }
@@ -40,38 +40,29 @@ struct ContentView: View {
     private func homeTab(isDark: Bool) -> some View {
         ScrollView {
             VStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 12) {
-                        Image("MercuryLogo")
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 44, height: 44)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke(Color.white.opacity(0.45), lineWidth: 1)
-                            )
+                HStack(spacing: 12) {
+                    Image("MercuryLogo")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 44, height: 44)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(Color.white.opacity(0.45), lineWidth: 1)
+                        )
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Bank of Mercury")
-                                .font(.title3.weight(.semibold))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
-                                .foregroundStyle(isDark ? .white : .black)
-                            Text("WindUI Refractive Shell")
-                                .font(.caption)
-                                .foregroundStyle((isDark ? Color.white : Color.black).opacity(0.65))
-                        }
-
-                        Spacer()
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Bank of Mercury")
+                            .font(.title3.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                            .foregroundStyle(isDark ? .white : .black)
+                        Text("Checking & Cards")
+                            .font(.caption)
+                            .foregroundStyle((isDark ? Color.white : Color.black).opacity(0.65))
                     }
 
-                    Picker("Theme", selection: $theme.mode) {
-                        ForEach(MercuryThemeMode.allCases) { mode in
-                            Text(mode.rawValue).tag(mode)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    Spacer()
                 }
                 .padding(16)
                 .background(glassPanel(isDark: isDark, radius: 22))
@@ -80,12 +71,9 @@ struct ContentView: View {
                     Text("Available Balance")
                         .font(.subheadline)
                         .foregroundStyle((isDark ? Color.white : Color.black).opacity(0.7))
-                    Text("$14,820.50")
+                    Text("$0.00")
                         .font(.system(size: 36, weight: .bold, design: .rounded))
                         .foregroundStyle(isDark ? .white : .black)
-                    Text("Demo balances for UI preview")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
@@ -110,8 +98,8 @@ struct ContentView: View {
                         selectedTab = 2
                     } label: {
                         VStack(spacing: 6) {
-                            Image(systemName: "clock.arrow.circlepath")
-                            Text("Activity")
+                            Image(systemName: "gearshape.fill")
+                            Text("Settings")
                                 .font(.caption.weight(.semibold))
                         }
                         .frame(maxWidth: .infinity)
@@ -122,37 +110,7 @@ struct ContentView: View {
                 }
             }
             .padding(18)
-            .padding(.bottom, 92)
-        }
-    }
-
-    private func activityTab(isDark: Bool) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Activity")
-                    .font(.largeTitle.weight(.bold))
-                    .foregroundStyle(isDark ? .white : .black)
-
-                ForEach(cardsStore.cards.flatMap(\.transactions)) { tx in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(tx.merchant)
-                                .font(.subheadline.weight(.semibold))
-                            Text(tx.dateLabel)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Text(tx.amount >= 0 ? String(format: "+$%.2f", tx.amount) : String(format: "-$%.2f", abs(tx.amount)))
-                            .font(.subheadline.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(tx.amount >= 0 ? Color.mint : (isDark ? .white : .black))
-                    }
-                    .padding(14)
-                    .background(glassPanel(isDark: isDark, radius: 18))
-                }
-            }
-            .padding(18)
-            .padding(.bottom, 92)
+            .padding(.bottom, 96)
         }
     }
 
@@ -160,7 +118,7 @@ struct ContentView: View {
         let items = [
             ("Home", "house.fill", 0),
             ("Cards", "creditcard.fill", 1),
-            ("Activity", "clock.arrow.circlepath", 2)
+            ("Settings", "gearshape.fill", 2)
         ]
 
         return HStack(spacing: 6) {

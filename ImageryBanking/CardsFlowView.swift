@@ -22,27 +22,8 @@ struct MercuryCard: Identifiable {
 
 @MainActor
 final class CardsStore: ObservableObject {
-    @Published var cards: [MercuryCard] = [
-        MercuryCard(
-            bankName: "Chase",
-            network: "Visa",
-            lastFour: "4821",
-            expiry: "09/29",
-            cvv: "814",
-            photoData: nil,
-            isVerified: true,
-            transactions: [
-                MockTransaction(merchant: "Coffee Roasters", dateLabel: "Today", amount: -6.40),
-                MockTransaction(merchant: "Metro Transit", dateLabel: "Yesterday", amount: -2.90),
-                MockTransaction(merchant: "Direct Deposit", dateLabel: "Dec 28", amount: 1450.00)
-            ]
-        )
-    ]
+    @Published var cards: [MercuryCard] = []
     @Published var selectedCardID: UUID?
-
-    init() {
-        selectedCardID = cards.first?.id
-    }
 
     func addPendingCard(
         bankName: String,
@@ -54,7 +35,9 @@ final class CardsStore: ObservableObject {
     ) -> UUID {
         let digits = cardNumber.filter(\.isNumber)
         let lastFour = String(digits.suffix(4)).padding(toLength: 4, withPad: "•", startingAt: 0)
-        let cleanBank = bankName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Mercury Partner Bank" : bankName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanBank = bankName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? "Mercury Partner Bank"
+            : bankName.trimmingCharacters(in: .whitespacesAndNewlines)
 
         let card = MercuryCard(
             bankName: cleanBank,
@@ -64,10 +47,7 @@ final class CardsStore: ObservableObject {
             cvv: cvv.isEmpty ? "000" : cvv,
             photoData: photoData,
             isVerified: false,
-            transactions: [
-                MockTransaction(merchant: "Card Activation Check", dateLabel: "Just now", amount: 0.00),
-                MockTransaction(merchant: "Sample Grocery Hold", dateLabel: "Today", amount: -24.15)
-            ]
+            transactions: []
         )
         cards.insert(card, at: 0)
         selectedCardID = card.id
@@ -89,50 +69,77 @@ struct CardsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
-                    ForEach(store.cards) { card in
-                        VStack(alignment: .leading, spacing: 14) {
-                            cardArtwork(card)
+                if store.cards.isEmpty {
+                    VStack(spacing: 14) {
+                        Image(systemName: "creditcard")
+                            .font(.system(size: 36, weight: .light))
+                            .foregroundStyle(.secondary)
+                        Text("No Cards Added")
+                            .font(.headline)
+                            .foregroundStyle(isDark ? .white : .black)
+                        Text("Tap + in the top-right corner to add and verify a card.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(32)
+                    .background(liquidGlassCard(cornerRadius: 22))
+                    .padding(18)
+                    .padding(.top, 48)
+                } else {
+                    VStack(spacing: 18) {
+                        ForEach(store.cards) { card in
+                            VStack(alignment: .leading, spacing: 14) {
+                                cardArtwork(card)
 
-                            HStack {
-                                Text(card.isVerified ? "Verified Card By \(card.bankName)" : "Pending Verification")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(card.isVerified ? Color.mint : Color.orange)
-                                Spacer()
-                                Text("•••• \(card.lastFour)")
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text("Transactions")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(isDark ? .white : .black)
-
-                                ForEach(card.transactions) { tx in
-                                    HStack {
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(tx.merchant)
-                                                .font(.subheadline.weight(.medium))
-                                            Text(tx.dateLabel)
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
-                                        }
-                                        Spacer()
-                                        Text(tx.amount >= 0 ? String(format: "+$%.2f", tx.amount) : String(format: "-$%.2f", abs(tx.amount)))
-                                            .font(.subheadline.weight(.semibold).monospacedDigit())
-                                            .foregroundStyle(tx.amount >= 0 ? Color.mint : (isDark ? .white : .black))
-                                    }
-                                    .padding(.vertical, 4)
+                                HStack {
+                                    Text(card.isVerified ? "Verified Card By \(card.bankName)" : "Pending Verification")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(card.isVerified ? Color.mint : Color.orange)
+                                    Spacer()
+                                    Text("•••• \(card.lastFour)")
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(.secondary)
                                 }
+
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Text("Transactions")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(isDark ? .white : .black)
+
+                                    if card.transactions.isEmpty {
+                                        Text("No transactions yet.")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                            .padding(.vertical, 4)
+                                    } else {
+                                        ForEach(card.transactions) { tx in
+                                            HStack {
+                                                VStack(alignment: .leading, spacing: 2) {
+                                                    Text(tx.merchant)
+                                                        .font(.subheadline.weight(.medium))
+                                                    Text(tx.dateLabel)
+                                                        .font(.caption)
+                                                        .foregroundStyle(.secondary)
+                                                }
+                                                Spacer()
+                                                Text(tx.amount >= 0 ? String(format: "+$%.2f", tx.amount) : String(format: "-$%.2f", abs(tx.amount)))
+                                                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                                                    .foregroundStyle(tx.amount >= 0 ? Color.mint : (isDark ? .white : .black))
+                                            }
+                                            .padding(.vertical, 4)
+                                        }
+                                    }
+                                }
+                                .padding(14)
+                                .background(liquidGlassCard(cornerRadius: 18))
                             }
-                            .padding(14)
-                            .background(liquidGlassCard(cornerRadius: 18))
                         }
                     }
+                    .padding(16)
+                    .padding(.bottom, 96)
                 }
-                .padding(16)
-                .padding(.bottom, 88)
             }
             .navigationTitle("Cards")
             .toolbar {
@@ -325,7 +332,9 @@ struct AddCardFlowView: View {
             }
             .navigationDestination(isPresented: $navigateToVerify) {
                 VerifyCardView(
-                    bankName: bankName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Mercury Partner Bank" : bankName.trimmingCharacters(in: .whitespacesAndNewlines),
+                    bankName: bankName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        ? "Mercury Partner Bank"
+                        : bankName.trimmingCharacters(in: .whitespacesAndNewlines),
                     isDark: isDark
                 ) {
                     if let id = pendingCardID {
@@ -336,7 +345,6 @@ struct AddCardFlowView: View {
             }
         }
     }
-
 
     @MainActor
     @ViewBuilder
@@ -375,7 +383,8 @@ struct AddCardFlowView: View {
         .background(glassBox(radius: 16))
     }
 
-    @MainActor private func glassBox(radius: CGFloat) -> some View {
+    @MainActor
+    private func glassBox(radius: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(Color.white.opacity(isDark ? 0.12 : 0.65))
             .overlay(
@@ -405,7 +414,7 @@ struct VerifyCardView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(isDark ? .white : .black)
 
-            Text("Card details and mock ledger transactions are ready.")
+            Text("Card status is updated.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
