@@ -1,3 +1,42 @@
+name: Build Unsigned IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate Xcode project
+        run: |
+          set -euo pipefail
+          test -f project.yml
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen generate --spec project.yml
+          test -d ImageryBanking.xcodeproj
+
+      - name: Build Unsigned App
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project ImageryBanking.xcodeproj \
+            -scheme ImageryBanking \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            build
+
       - name: Package IPA
         run: |
           set -euo pipefail
@@ -18,3 +57,9 @@
           chmod +x "Payload/ImageryBanking.app/$EXEC_NAME"
           zip -qry ImageryBanking.ipa Payload
           unzip -l ImageryBanking.ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ImageryBanking-unsigned
+          path: ImageryBanking.ipa
