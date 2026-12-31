@@ -259,25 +259,7 @@ struct AddCardFlowView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                        ZStack {
-                            if let photoData, let uiImage = UIImage(data: photoData) {
-                                Image(uiImage: uiImage)
-                                    .resizable()
-                                    .scaledToFill()
-                            } else {
-                                VStack(spacing: 8) {
-                                    Image(systemName: "camera.viewfinder")
-                                        .font(.title2)
-                                    Text("Add Card Photo")
-                                        .font(.subheadline.weight(.semibold))
-                                }
-                                .foregroundStyle(isDark ? .white : .black)
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 170)
-                        .background(glassBox(radius: 20))
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        photoPickerLabel
                     }
                     .onChange(of: selectedPhoto) { _, newItem in
                         Task {
@@ -353,6 +335,32 @@ struct AddCardFlowView: View {
                 }
             }
         }
+    }
+
+
+    @MainActor
+    @ViewBuilder
+    private var photoPickerLabel: some View {
+        let currentPhoto = photoData
+        ZStack {
+            if let currentPhoto, let uiImage = UIImage(data: currentPhoto) {
+                Image(uiImage: uiImage)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                VStack(spacing: 8) {
+                    Image(systemName: "camera.viewfinder")
+                        .font(.title2)
+                    Text("Add Card Photo")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .foregroundStyle(isDark ? .white : .black)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 170)
+        .background(glassBox(radius: 20))
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     private func fieldBox(title: String, placeholder: String, text: Binding<String>, keyboard: UIKeyboardType) -> some View {
