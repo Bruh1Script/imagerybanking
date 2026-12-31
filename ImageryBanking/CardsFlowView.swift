@@ -367,7 +367,7 @@ struct AddCardFlowView: View {
         .background(glassBox(radius: 16))
     }
 
-    private func glassBox(radius: CGFloat) -> some View {
+    @MainActor private func glassBox(radius: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(Color.white.opacity(isDark ? 0.12 : 0.65))
             .overlay(
