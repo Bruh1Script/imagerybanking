@@ -12,29 +12,42 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode Project
-        run: xcodegen generate
+      - name: Generate Xcode project
+        run: |
+          if [ -f project.yml ] && command -v xcodegen >/dev/null 2>&1; then
+            xcodegen generate
+          fi
 
       - name: Build Unsigned App
         run: |
-          xcodebuild -project ImageryBanking.xcodeproj \
+          xcodebuild \
+            -project ImageryBanking.xcodeproj \
             -scheme ImageryBanking \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
-            clean build
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            build
 
       - name: Package IPA
         run: |
+          set -euo pipefail
+          rm -rf Payload ImageryBanking.ipa
           mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/ImageryBanking.app Payload/
-          zip -r ImageryBanking.ipa Payload
+
+          APP_PATH=$(find build -name "ImageryBanking.app" -type d | head -n 1)
+          echo "Found app: ${APP_PATH:-none}"
+          test -n "${APP_PATH:-}"
+          test -f "$APP_PATH/ImageryBanking"
+          file "$APP_PATH/ImageryBanking"
+
+          cp -R "$APP_PATH" Payload/
+          chmod +x "Payload/ImageryBanking.app/ImageryBanking"
+          zip -qry ImageryBanking.ipa Payload
+          unzip -l ImageryBanking.ipa
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
