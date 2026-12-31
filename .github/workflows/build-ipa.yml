@@ -14,12 +14,17 @@ jobs:
 
       - name: Generate Xcode project
         run: |
-          if [ -f project.yml ] && command -v xcodegen >/dev/null 2>&1; then
-            xcodegen generate
+          set -euo pipefail
+          test -f project.yml
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
           fi
+          xcodegen generate --spec project.yml
+          test -d ImageryBanking.xcodeproj
 
       - name: Build Unsigned App
         run: |
+          set -euo pipefail
           xcodebuild \
             -project ImageryBanking.xcodeproj \
             -scheme ImageryBanking \
